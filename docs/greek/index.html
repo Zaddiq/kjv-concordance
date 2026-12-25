@@ -37,6 +37,7 @@ button.t{display:flex;flex-direction:column;align-items:center;border:0;backgrou
 .t.on,button.t.on{background:var(--hit)}
 .g{font-family:var(--gr);font-size:calc(var(--size)*1.25)}
 .e{font-size:var(--size);font-weight:600}
+.pr{font-size:calc(var(--size)*.75);font-style:italic}
 .lit{font-size:calc(var(--size)*.75);color:var(--soft)}
 .sn{font-size:calc(var(--size)*.65);color:var(--rubric);font-variant-numeric:tabular-nums}
 i{font-style:italic;color:var(--soft)}
@@ -56,7 +57,16 @@ main>*{grid-column:1}
 #info .def{white-space:pre-line;line-height:1.5;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
 #info .refs{display:flex;flex-wrap:wrap;gap:6px}
 #close{float:right}
+.box{display:flex;align-items:center;gap:6px;font-weight:600;padding:5px 9px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.read{font-size:calc(var(--size)*1.1);line-height:1.7;margin:0 0 6px;max-width:65ch}
+.vn{border:0;background:none;color:var(--rubric);font-size:.75em;font-weight:600;padding:2px 4px;vertical-align:.25em}
+.peek{border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0;background:var(--panel)}
+.peek h2{display:inline-block;margin-right:12px}
+.plain #key{display:none}
+.plain.peeking #key{display:block}
 @media (min-width:900px){#close{display:none}}
+body.plain:not(.peeking) #info{display:none!important}
+@media (min-width:900px){body.plain:not(.peeking) main{display:block;max-width:48rem}}
 </style>
 </head>
 <body>
@@ -64,16 +74,19 @@ main>*{grid-column:1}
 <a href="../" style="color:inherit">← Concordance</a>
 <select id="book" aria-label="Book"></select>
 <select id="chap" aria-label="Chapter"></select>
+<label class="box"><input type="checkbox" id="greek" checked> Show Greek</label>
 <button id="two" aria-pressed="true">Two lines</button>
 <button id="stack" aria-pressed="false">Stacked</button>
 <button id="lit" aria-pressed="true">Word meanings</button>
+<button id="pr" aria-pressed="true">Pronunciation</button>
 <button id="sn" aria-pressed="true">Strong's numbers</button>
 <button id="minus" aria-label="Smaller text">A−</button>
 <button id="plus" aria-label="Larger text">A+</button>
 </div></header>
 <main class="wrap">
 <h1 id="title">Loading…</h1>
-<p class="note">Point at or tap a word to light up its partner. <i>Italic</i> words are added in English.</p>
+<p class="note"><span id="hint"></span> <i>Italic</i> words are added in English. <span id="which"></span></p>
+<details class="note" id="key"><summary>Pronunciation key</summary>Say the syllable in capitals a little louder. ah as in father, eh as in met, ay as in day, ee as in see, o as in off, oh as in note, oo as in food, ai as in aisle, oy as in boy, ow as in cow, kh as in Scottish loch, dz as in adze. This follows the style commonly taught in Bible classes, which differs from how Greek is spoken today.</details>
 <div id="text"></div>
 <div class="nav"><button id="prev">← Previous chapter</button><button id="next">Next chapter →</button></div>
 <footer>Text and data from <a href="https://github.com/eliranwong/OpenGNT" style="color:inherit">Open Greek New Testament Project</a> by Eliran Wong, CC BY-SA 4.0, rearranged for this reader. John 1:1–14 is a new draft translation; the other English follows the Berean data included there. Definitions are from the dictionary in that project (Abbott-Smith entries), and short meanings are from Tyndale House, STEPBible.org. The Greek is close to modern critical editions and differs in places from the text behind the King James Version.</footer>
@@ -83,7 +96,7 @@ main>*{grid-column:1}
 const NAMES="Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation".split("|");
 const CH=[28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
 const $=id=>document.getElementById(id),cache={};
-let st={b:3,c:1,view:"two",lit:true,sn:true,size:1.15},morph={},mine={},defs=null,data=[],ticket=0,sel=null;
+let st={b:3,c:1,view:"two",greek:true,lit:true,sn:true,pr:true,size:1.15},morph={},mine={},defs=null,data=[],ticket=0,sel=null;
 try{Object.assign(st,JSON.parse(localStorage.getItem("gro")||"{}"))}catch(e){}
 const slug=n=>n.toLowerCase().replace(/ /g,"-");
 function fromHash(){const m=location.hash.slice(1).match(/^(.*)-(\d+)$/);if(!m)return;const b=NAMES.findIndex(n=>slug(n)===m[1]);if(b>=0){st.b=b;st.c=Math.min(Math.max(+m[2],1),CH[b])}}
@@ -95,7 +108,36 @@ function tokens(v,ws){
   if(own)return own;
   return ws.map((w,i)=>i).sort((a,b)=>ws[a][6]-ws[b][6]).filter(i=>!blank(ws[i][1])).map(i=>[ws[i][1],[i]]);
 }
+function say(word){
+  const C={"β":"b","γ":"g","δ":"d","ζ":"dz","θ":"th","κ":"k","λ":"l","μ":"m","ν":"n","ξ":"ks","π":"p","ρ":"r","σ":"s","ς":"s","τ":"t","φ":"f","χ":"kh","ψ":"ps"};
+  const V={"α":"ah","ε":"eh","η":"ay","ι":"ee","ο":"o","υ":"oo","ω":"oh"};
+  const D={"αι":"ai","ει":"ay","οι":"oy","αυ":"ow","ευ":"eh-oo","ηυ":"ay-oo","ου":"oo","υι":"wee"};
+  const L=[];
+  for(const ch of word.normalize("NFD").toLowerCase()){
+    if(V[ch]||C[ch])L.push({c:ch,m:""});else if(L.length&&/[\u0300-\u036f]/.test(ch))L[L.length-1].m+=ch;
+  }
+  const syl=[];let cons=[],rough=false;
+  for(let i=0;i<L.length;i++){
+    const a=L[i],b=L[i+1];
+    if(C[a.c]){cons.push(a.c==="γ"&&b&&"γκξχ".includes(b.c)?"ng":C[a.c]);continue}
+    let sound=V[a.c],marks=a.m;
+    if(b&&D[a.c+b.c]&&!b.m.includes("\u0308")&&!/[\u0301\u0300\u0342\u0313\u0314]/.test(a.m)){sound=D[a.c+b.c];marks+=b.m;i++}
+    if(!syl.length&&marks.includes("\u0314"))rough=true;
+    let onset=cons;
+    if(syl.length&&cons.length>1){
+      // keep pairs such as "pr" or "kl" together, otherwise split the cluster
+      const keep=/^(b|g|d|th|k|p|t|f|kh)$/.test(cons[cons.length-2])&&/^[lr]$/.test(cons[cons.length-1])?2:1;
+      syl[syl.length-1].t+=cons.slice(0,-keep).join("");onset=cons.slice(-keep);
+    }
+    syl.push({t:onset.join("")+sound,s:/[\u0301\u0300\u0342]/.test(marks)});cons=[];
+  }
+  if(!syl.length)return cons.join("");
+  syl[syl.length-1].t+=cons.join("");
+  if(rough)syl[0].t="h"+syl[0].t;
+  return syl.map(x=>x.s&&syl.length>1?x.t.toUpperCase():x.t).join("-");
+}
 const under=w=>(st.sn?'<span class="sn">'+w[4]+"</span>":"");
+const open=new Set();
 function render(){
   sel=null;$("card").textContent="Tap any word to see its Strong's number and definition.";
   const vs=data.filter(v=>v[0]===st.c);
@@ -103,7 +145,7 @@ function render(){
   $("text").innerHTML=vs.map(([c,v,ws])=>{
     const tk=tokens(v,ws),own=mine[(40+st.b)+":"+c+":"+v];
     const head="<h2>"+NAMES[st.b]+" "+c+":"+v+(own?"<small>new literal translation, draft</small>":"")+"</h2>";
-    const gbtn=(i,top)=>'<button class="t" data-v="'+v+'" data-g="'+i+'">'+(top||"")+'<span class="g" lang="grc">'+esc(ws[i][0]+(top===undefined?ws[i][7]:""))+"</span>"+(top===undefined&&st.lit?'<span class="lit">'+rich(ws[i][1])+"</span>":"")+under(ws[i])+"</button>";
+    const gbtn=(i,top)=>'<button class="t" data-v="'+v+'" data-g="'+i+'">'+(top||"")+'<span class="g" lang="grc">'+esc(ws[i][0]+(top===undefined?ws[i][7]:""))+"</span>"+(st.pr?'<span class="pr">'+say(ws[i][0])+"</span>":"")+(top===undefined&&st.lit?'<span class="lit">'+rich(ws[i][1])+"</span>":"")+under(ws[i])+"</button>";
     let body;
     if(st.view==="two"){
       body='<p class="eline">'+tk.map(([t,ix])=>ix.length?'<span class="t" tabindex="0" role="button" data-v="'+v+'" data-g="'+ix.join(",")+'">'+rich(t)+"</span>":rich(t)).join(" ")+'</p><div class="gline">'+ws.map((w,i)=>gbtn(i)).join("")+"</div>";
@@ -111,14 +153,23 @@ function render(){
       const used=new Set(tk.flatMap(t=>t[1]));
       body='<div class="gline">'+tk.map(([t,ix])=>ix.length?ix.map((i,n)=>gbtn(i,'<span class="e">'+(n?"&nbsp;":rich(t))+"</span>")).join(""):'<span class="e">'+rich(t)+"</span>").join("")+ws.map((w,i)=>used.has(i)?"":gbtn(i,'<span class="e none">·</span>')).join("")+"</div>";
     }
+    if(!st.greek){
+      if(!open.has(v))return '<p class="read"><button class="vn" data-peek="'+v+'" aria-label="Show Greek for verse '+v+'">'+v+"</button> "+tk.map(([t,ix])=>ix.length?'<span class="t" data-v="'+v+'" data-g="'+ix.join(",")+'">'+rich(t)+"</span>":rich(t)).join(" ")+"</p>";
+      return '<div class="verse peek">'+head+'<button data-hide="'+v+'">Hide Greek</button>'+body+"</div>";
+    }
     return '<div class="verse">'+head+body+"</div>";
   }).join("");
+  const own=vs.filter(x=>mine[(40+st.b)+":"+st.c+":"+x[1]]);
+  $("which").textContent=own.length?"Verses "+own[0][1]+"–"+own[own.length-1][1]+" are the new draft translation. The rest follow the Berean wording.":"This chapter follows the Berean wording.";
+  $("hint").textContent=st.greek?"Point at or tap a word to light up its partner.":"Tap a word or verse number to see its Greek.";
+  document.body.classList.toggle("plain",!st.greek);
+  document.body.classList.toggle("peeking",open.size>0);
   $("prev").disabled=st.b===0&&st.c===1;$("next").disabled=st.b===26&&st.c===CH[26];
 }
 async function load(top){
   const t=++ticket;$("book").value=st.b;
   $("chap").innerHTML=Array.from({length:CH[st.b]},(_,i)=>'<option value="'+(i+1)+'">Chapter '+(i+1)+"</option>").join("");$("chap").value=st.c;
-  $("info").hidden=true;
+  $("info").hidden=true;open.clear();
   try{
     const file="data/b"+(40+st.b)+".json";
     if(!cache[file]){const r=await fetch(file);if(!r.ok)throw 0;cache[file]=await r.json()}
@@ -129,11 +180,13 @@ async function load(top){
 }
 function save(){try{localStorage.setItem("gro",JSON.stringify(st))}catch(e){}}
 function paint(){
-  for(const [id,on] of [["two",st.view==="two"],["stack",st.view==="stack"],["lit",st.lit],["sn",st.sn]])$(id).setAttribute("aria-pressed",on);
-  $("lit").hidden=st.view!=="two";
+  for(const [id,on] of [["two",st.view==="two"],["stack",st.view==="stack"],["lit",st.lit],["sn",st.sn],["pr",st.pr]])$(id).setAttribute("aria-pressed",on);
+  $("greek").checked=st.greek;
+  for(const id of ["two","stack","lit","sn","pr"])$(id).hidden=!st.greek;
+  $("lit").hidden=!st.greek||st.view!=="two";
   document.documentElement.style.setProperty("--size",st.size+"rem");
 }
-function change(f){f();paint();render();save()}
+function change(f){open.clear();$("info").hidden=true;f();paint();render();save()}
 function go(){history.replaceState(null,"","#"+slug(NAMES[st.b])+"-"+st.c);load(true)}
 function step(d){let{b,c}=st;c+=d;if(c<1){if(!b)return;b--;c=CH[b]}else if(c>CH[b]){if(b===26)return;b++;c=1}st.b=b;st.c=c;go()}
 function partners(el){
@@ -150,7 +203,7 @@ async function show(el){
   for(const [c,vn,list] of data){const k=list.filter(x=>x[2]===w[2]).length;if(k){n+=k;refs.push([c,vn])}}
   const row=(a,b)=>"<dt>"+a+"</dt><dd>"+b+"</dd>";
   $("card").innerHTML='<button id="close">Close</button><span class="big" lang="grc">'+esc(w[0])+"</span><b>"+rich(w[1])+"</b><dl>"+
-    row("Strong's",w[4])+row("Dictionary form",'<span lang="grc">'+esc(w[2])+"</span>")+row("Basic meaning",esc(w[5]))+row("Parsing",esc(morph[w[3]]||w[3])+" ("+w[3]+")")+
+    row("Say it",say(w[0]))+row("Strong's",w[4])+row("Dictionary form",'<span lang="grc">'+esc(w[2])+"</span> · "+say(w[2]))+row("Basic meaning",esc(w[5]))+row("Parsing",esc(morph[w[3]]||w[3])+" ("+w[3]+")")+
     '</dl><p class="def" id="def">Loading definition…</p><p>Used '+n+(n===1?" time":" times")+" in "+NAMES[st.b]+(refs.length>60?" (first 60 verses shown)":"")+':</p><div class="refs">'+
     refs.slice(0,60).map(([c,vn])=>'<button data-ref="'+c+":"+vn+'">'+c+":"+vn+"</button>").join("")+"</div>";
   $("info").hidden=false;$("info").scrollTop=0;
@@ -166,11 +219,23 @@ $("two").onclick=()=>change(()=>st.view="two");
 $("stack").onclick=()=>change(()=>st.view="stack");
 $("lit").onclick=()=>change(()=>st.lit=!st.lit);
 $("sn").onclick=()=>change(()=>st.sn=!st.sn);
+$("pr").onclick=()=>change(()=>st.pr=!st.pr);
 $("minus").onclick=()=>change(()=>st.size=Math.max(.9,st.size-.15));
 $("plus").onclick=()=>change(()=>st.size=Math.min(2,st.size+.15));
 $("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
-$("text").onclick=e=>{const b=e.target.closest(".t");if(b)show(b)};
-$("text").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.t")){e.preventDefault();show(e.target)}};
+$("greek").onchange=e=>change(()=>st.greek=e.target.checked);
+$("text").onclick=e=>{
+  const peek=e.target.closest("[data-peek]"),hide=e.target.closest("[data-hide]"),b=e.target.closest(".t");
+  if(hide){open.delete(+hide.dataset.hide);$("info").hidden=true;render();return}
+  if(peek){open.add(+peek.dataset.peek);render();return}
+  if(!b)return;
+  if(st.greek||open.has(+b.dataset.v)){show(b);return}
+  const v=+b.dataset.v,g=b.dataset.g;open.add(v);render();
+  const first=g.split(",")[0];
+  const el=[...$("text").querySelectorAll('.t[data-v="'+v+'"]')].find(x=>x.dataset.g.split(",").includes(first));
+  if(el){show(el);el.scrollIntoView({block:"nearest"})}
+};
+$("text").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.t")){e.preventDefault();e.target.click()}};
 $("text").onpointerover=e=>{if(e.pointerType==="mouse")mark("hov",e.target.closest(".t"))};
 $("text").onpointerleave=()=>mark("hov");
 $("info").onclick=async e=>{
