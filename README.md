@@ -10,6 +10,9 @@ A free, offline-capable King James Bible concordance that runs entirely in the b
 
 The same data powers the Android app.
 
+## Greek New Testament reader
+`docs/greek/` is a separate page: the Greek New Testament with English and Greek linked word by word, Strong's numbers and definitions. John 1:1–14 is a new literal draft translation (`data/mine.json`); the rest of the English follows the Berean data.
+
 ## Run locally
 The page loads JSON files, so serve the `docs` folder over http (opening the file directly won't work):
 
@@ -30,7 +33,8 @@ If you change `index.html` or the data, bump `VERSION` in `docs/sw.js` so return
 ## Licensing
 - **KJV text**: public domain in the United States (in the UK it is under Crown letters patent).
 - **Strong's dictionary and KJV word tagging**: taken from jburson/bible-data, whose origin and license are not documented (that repo has no license file and says "use with permission of the copyright holders"). Strong's original work is public domain, but confirm the data's source before relying on it commercially.
-- This project uses **only the KJV**. Don't add ESV, NIV, NASB, CSB or NKJV without a license from the publisher.
+- **Greek reader** (`docs/greek/`): text and data from [OpenGNT](https://github.com/eliranwong/OpenGNT) by Eliran Wong, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), rearranged; adaptations must stay under that license. Short meanings from Tyndale House, [STEPBible.org](https://www.STEPBible.org). Berean text is [public domain](https://berean.bible/terms.htm).
+- The concordance uses **only the KJV**. Don't add ESV, NIV, NASB, CSB or NKJV without a license from the publisher.
 - The code in this repo is yours to license as you like; add a `LICENSE` file (MIT is a common choice) once you've decided.
 
 ## Known limitations

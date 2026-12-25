@@ -1,6 +1,6 @@
 // Cache the page and data after first load so the concordance works offline.
 // Bump VERSION whenever index.html or the data files change.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "kjv-concordance-" + VERSION;
 
 self.addEventListener("install", () => self.skipWaiting());

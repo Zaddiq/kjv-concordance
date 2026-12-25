@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Greek reading order</title>
+<meta name="claude:search" content="Greek New Testament reader with English words above each Greek word, arranged in English reading order with added words marked. Tap a word for its dictionary form and parsing. A reverse interlinear Bible study tool built on OpenGNT.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+html{box-sizing:border-box}body{margin:0;font-size:14px}[hidden]{display:none!important}
+/* Layout: sticky passage bar; verses with an English line above the Greek; word panel at the side, or a bottom sheet on phones */
+:root{--bg:#f7f8fa;--panel:#ffffff;--ink:#17202e;--soft:#5d6879;--line:#d8dde6;--rubric:#a8321f;--hit:#dce8fb;--hover:#fbe3b0;
+--en:"Source Sans 3",system-ui,sans-serif;--gr:"Gentium Book Plus","Palatino Linotype",serif;--size:1.15rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121722;--panel:#1a2130;--ink:#e8ecf4;--soft:#9aa5b8;--line:#2e384a;--rubric:#f08a73;--hit:#27528a;--hover:#66501c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121722;--panel:#1a2130;--ink:#e8ecf4;--soft:#9aa5b8;--line:#2e384a;--rubric:#f08a73;--hit:#27528a;--hover:#66501c;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--en)}
+.wrap{max-width:76rem;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--panel);border-bottom:1px solid var(--line);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--panel);z-index:10}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-block:8px;align-items:center}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button[aria-pressed="true"]{background:var(--hit);border-color:var(--soft)}
+:focus-visible{outline:2px solid var(--rubric);outline-offset:1px}
+h1{font:600 1.5rem var(--en);margin:20px 0 2px}
+.note{color:var(--soft);margin:0 0 8px;font-size:.95rem}
+main{padding-bottom:45vh}
+.verse{padding:16px 0;border-bottom:1px solid var(--line)}
+h2{font:600 .95rem var(--en);color:var(--rubric);margin:0 0 6px}
+h2 small{font-weight:400;color:var(--soft);margin-left:8px}
+.eline{font-size:calc(var(--size)*1.1);line-height:1.8;margin:0 0 10px;max-width:65ch}
+.gline{display:flex;flex-wrap:wrap;gap:8px 2px;align-items:flex-start}
+.t{cursor:pointer;border-radius:4px}
+.eline .t{padding:1px 2px}
+button.t{display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:3px 6px;line-height:1.3;max-width:100%}
+.t.hov,button.t.hov{background:var(--hover)}
+.t.on,button.t.on{background:var(--hit)}
+.g{font-family:var(--gr);font-size:calc(var(--size)*1.25)}
+.e{font-size:var(--size);font-weight:600}
+.lit{font-size:calc(var(--size)*.75);color:var(--soft)}
+.sn{font-size:calc(var(--size)*.65);color:var(--rubric);font-variant-numeric:tabular-nums}
+i{font-style:italic;color:var(--soft)}
+.none{color:var(--soft)}
+.nav{display:flex;justify-content:space-between;gap:8px;padding-block:16px}
+footer{color:var(--soft);font-size:.85rem;padding-block:8px 24px}
+main{padding-bottom:50vh}
+#info{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--rubric);max-height:46vh;overflow:auto;z-index:8;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+@media (min-width:900px){
+main{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:0 28px;align-content:start;padding-bottom:24px}
+main>*{grid-column:1}
+#info,#info[hidden]{display:block!important;grid-column:2;grid-row:1/span 20;position:sticky;top:7rem;align-self:start;max-height:calc(100vh - 8rem);margin-top:20px;border:1px solid var(--line);border-top:2px solid var(--rubric);border-radius:8px;padding:14px}
+}
+#info .big{font:2.2rem var(--gr);margin-right:12px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:8px 0}
+#info dt{color:var(--soft)}#info dd{margin:0}
+#info .def{white-space:pre-line;line-height:1.5;border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}
+#info .refs{display:flex;flex-wrap:wrap;gap:6px}
+#close{float:right}
+@media (min-width:900px){#close{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<a href="../" style="color:inherit">← Concordance</a>
+<select id="book" aria-label="Book"></select>
+<select id="chap" aria-label="Chapter"></select>
+<button id="two" aria-pressed="true">Two lines</button>
+<button id="stack" aria-pressed="false">Stacked</button>
+<button id="lit" aria-pressed="true">Word meanings</button>
+<button id="sn" aria-pressed="true">Strong's numbers</button>
+<button id="minus" aria-label="Smaller text">A−</button>
+<button id="plus" aria-label="Larger text">A+</button>
+</div></header>
+<main class="wrap">
+<h1 id="title">Loading…</h1>
+<p class="note">Point at or tap a word to light up its partner. <i>Italic</i> words are added in English.</p>
+<div id="text"></div>
+<div class="nav"><button id="prev">← Previous chapter</button><button id="next">Next chapter →</button></div>
+<footer>Text and data from <a href="https://github.com/eliranwong/OpenGNT" style="color:inherit">Open Greek New Testament Project</a> by Eliran Wong, CC BY-SA 4.0, rearranged for this reader. John 1:1–14 is a new draft translation; the other English follows the Berean data included there. Definitions are from the dictionary in that project (Abbott-Smith entries), and short meanings are from Tyndale House, STEPBible.org. The Greek is close to modern critical editions and differs in places from the text behind the King James Version.</footer>
+<aside id="info" hidden><div id="card">Tap any word to see its Strong's number and definition.</div></aside>
+</main>
+<script>
+const NAMES="Matthew|Mark|Luke|John|Acts|Romans|1 Corinthians|2 Corinthians|Galatians|Ephesians|Philippians|Colossians|1 Thessalonians|2 Thessalonians|1 Timothy|2 Timothy|Titus|Philemon|Hebrews|James|1 Peter|2 Peter|1 John|2 John|3 John|Jude|Revelation".split("|");
+const CH=[28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
+const $=id=>document.getElementById(id),cache={};
+let st={b:3,c:1,view:"two",lit:true,sn:true,size:1.15},morph={},mine={},defs=null,data=[],ticket=0,sel=null;
+try{Object.assign(st,JSON.parse(localStorage.getItem("gro")||"{}"))}catch(e){}
+const slug=n=>n.toLowerCase().replace(/ /g,"-");
+function fromHash(){const m=location.hash.slice(1).match(/^(.*)-(\d+)$/);if(!m)return;const b=NAMES.findIndex(n=>slug(n)===m[1]);if(b>=0){st.b=b;st.c=Math.min(Math.max(+m[2],1),CH[b])}}
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const blank=g=>!g||g==="-"||g==="vvv"||g==="..."||g==="…";
+const rich=g=>blank(g)?'<span class="none">·</span>':esc(g).replace(/[\[{]([^\]}]*)[\]}]/g,"<i>$1</i>");
+function tokens(v,ws){
+  const own=mine[(40+st.b)+":"+st.c+":"+v];
+  if(own)return own;
+  return ws.map((w,i)=>i).sort((a,b)=>ws[a][6]-ws[b][6]).filter(i=>!blank(ws[i][1])).map(i=>[ws[i][1],[i]]);
+}
+const under=w=>(st.sn?'<span class="sn">'+w[4]+"</span>":"");
+function render(){
+  sel=null;$("card").textContent="Tap any word to see its Strong's number and definition.";
+  const vs=data.filter(v=>v[0]===st.c);
+  $("title").textContent=NAMES[st.b]+" "+st.c;
+  $("text").innerHTML=vs.map(([c,v,ws])=>{
+    const tk=tokens(v,ws),own=mine[(40+st.b)+":"+c+":"+v];
+    const head="<h2>"+NAMES[st.b]+" "+c+":"+v+(own?"<small>new literal translation, draft</small>":"")+"</h2>";
+    const gbtn=(i,top)=>'<button class="t" data-v="'+v+'" data-g="'+i+'">'+(top||"")+'<span class="g" lang="grc">'+esc(ws[i][0]+(top===undefined?ws[i][7]:""))+"</span>"+(top===undefined&&st.lit?'<span class="lit">'+rich(ws[i][1])+"</span>":"")+under(ws[i])+"</button>";
+    let body;
+    if(st.view==="two"){
+      body='<p class="eline">'+tk.map(([t,ix])=>ix.length?'<span class="t" tabindex="0" role="button" data-v="'+v+'" data-g="'+ix.join(",")+'">'+rich(t)+"</span>":rich(t)).join(" ")+'</p><div class="gline">'+ws.map((w,i)=>gbtn(i)).join("")+"</div>";
+    }else{
+      const used=new Set(tk.flatMap(t=>t[1]));
+      body='<div class="gline">'+tk.map(([t,ix])=>ix.length?ix.map((i,n)=>gbtn(i,'<span class="e">'+(n?"&nbsp;":rich(t))+"</span>")).join(""):'<span class="e">'+rich(t)+"</span>").join("")+ws.map((w,i)=>used.has(i)?"":gbtn(i,'<span class="e none">·</span>')).join("")+"</div>";
+    }
+    return '<div class="verse">'+head+body+"</div>";
+  }).join("");
+  $("prev").disabled=st.b===0&&st.c===1;$("next").disabled=st.b===26&&st.c===CH[26];
+}
+async function load(top){
+  const t=++ticket;$("book").value=st.b;
+  $("chap").innerHTML=Array.from({length:CH[st.b]},(_,i)=>'<option value="'+(i+1)+'">Chapter '+(i+1)+"</option>").join("");$("chap").value=st.c;
+  $("info").hidden=true;
+  try{
+    const file="data/b"+(40+st.b)+".json";
+    if(!cache[file]){const r=await fetch(file);if(!r.ok)throw 0;cache[file]=await r.json()}
+    if(!Object.keys(morph).length){const r=await fetch("data/morph.json");if(!r.ok)throw 0;morph=(await r.json())[0]}
+    if(!Object.keys(mine).length){const r=await fetch("data/mine.json");if(!r.ok)throw 0;mine=(await r.json())[0]}
+    if(t!==ticket)return;data=cache[file];render();save();if(top)scrollTo(0,0);
+  }catch(e){if(t!==ticket)return;$("title").textContent="Couldn't load "+NAMES[st.b];$("text").textContent="Check your connection, then choose the chapter again."}
+}
+function save(){try{localStorage.setItem("gro",JSON.stringify(st))}catch(e){}}
+function paint(){
+  for(const [id,on] of [["two",st.view==="two"],["stack",st.view==="stack"],["lit",st.lit],["sn",st.sn]])$(id).setAttribute("aria-pressed",on);
+  $("lit").hidden=st.view!=="two";
+  document.documentElement.style.setProperty("--size",st.size+"rem");
+}
+function change(f){f();paint();render();save()}
+function go(){history.replaceState(null,"","#"+slug(NAMES[st.b])+"-"+st.c);load(true)}
+function step(d){let{b,c}=st;c+=d;if(c<1){if(!b)return;b--;c=CH[b]}else if(c>CH[b]){if(b===26)return;b++;c=1}st.b=b;st.c=c;go()}
+function partners(el){
+  const v=el.dataset.v,g=el.dataset.g.split(",");
+  return [...$("text").querySelectorAll('.t[data-v="'+v+'"]')].filter(e=>e.dataset.g.split(",").some(x=>g.includes(x)));
+}
+function mark(cls,el){$("text").querySelectorAll("."+cls).forEach(e=>e.classList.remove(cls));if(el)partners(el).forEach(e=>e.classList.add(cls))}
+async function show(el){
+  mark("on",el);
+  const v=+el.dataset.v,ws=data.find(x=>x[0]===st.c&&x[1]===v)[2],ids=el.dataset.g.split(",").map(Number);
+  // for an English word covering "the" plus a noun, open the noun
+  const i=ids.find(x=>ws[x][4]!=="G3588")??ids[0],w=ws[i],want=sel={};
+  const refs=[];let n=0;
+  for(const [c,vn,list] of data){const k=list.filter(x=>x[2]===w[2]).length;if(k){n+=k;refs.push([c,vn])}}
+  const row=(a,b)=>"<dt>"+a+"</dt><dd>"+b+"</dd>";
+  $("card").innerHTML='<button id="close">Close</button><span class="big" lang="grc">'+esc(w[0])+"</span><b>"+rich(w[1])+"</b><dl>"+
+    row("Strong's",w[4])+row("Dictionary form",'<span lang="grc">'+esc(w[2])+"</span>")+row("Basic meaning",esc(w[5]))+row("Parsing",esc(morph[w[3]]||w[3])+" ("+w[3]+")")+
+    '</dl><p class="def" id="def">Loading definition…</p><p>Used '+n+(n===1?" time":" times")+" in "+NAMES[st.b]+(refs.length>60?" (first 60 verses shown)":"")+':</p><div class="refs">'+
+    refs.slice(0,60).map(([c,vn])=>'<button data-ref="'+c+":"+vn+'">'+c+":"+vn+"</button>").join("")+"</div>";
+  $("info").hidden=false;$("info").scrollTop=0;
+  try{
+    if(!defs){const r=await fetch("data/defs.json");if(!r.ok)throw 0;defs=(await r.json())[0]}
+    if(want===sel)$("def").textContent=defs[w[4]]||"No longer definition for this word.";
+  }catch(e){if(want===sel)$("def").textContent="Couldn't load the definition. Tap the word again."}
+}
+$("book").innerHTML=NAMES.map((n,i)=>'<option value="'+i+'">'+n+"</option>").join("");
+$("book").onchange=e=>{st.b=+e.target.value;st.c=1;go()};
+$("chap").onchange=e=>{st.c=+e.target.value;go()};
+$("two").onclick=()=>change(()=>st.view="two");
+$("stack").onclick=()=>change(()=>st.view="stack");
+$("lit").onclick=()=>change(()=>st.lit=!st.lit);
+$("sn").onclick=()=>change(()=>st.sn=!st.sn);
+$("minus").onclick=()=>change(()=>st.size=Math.max(.9,st.size-.15));
+$("plus").onclick=()=>change(()=>st.size=Math.min(2,st.size+.15));
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("text").onclick=e=>{const b=e.target.closest(".t");if(b)show(b)};
+$("text").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("span.t")){e.preventDefault();show(e.target)}};
+$("text").onpointerover=e=>{if(e.pointerType==="mouse")mark("hov",e.target.closest(".t"))};
+$("text").onpointerleave=()=>mark("hov");
+$("info").onclick=async e=>{
+  if(e.target.id==="close"){$("info").hidden=true;return}
+  const r=e.target.dataset.ref;if(!r)return;
+  const [c,v]=r.split(":").map(Number);st.c=c;history.replaceState(null,"","#"+slug(NAMES[st.b])+"-"+c);await load();
+  const el=document.querySelector('.t[data-v="'+v+'"]');if(el)el.closest(".verse").scrollIntoView({block:"center"});
+};
+addEventListener("hashchange",()=>{fromHash();load(true)});
+fromHash();paint();load();
+</script>
+</body>
+</html>
